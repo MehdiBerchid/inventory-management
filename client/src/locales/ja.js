@@ -354,6 +354,31 @@ export default {
     selectLanguage: '言語を選択'
   },
 
+  // Purchase Orders
+  purchaseOrder: {
+    createTitle: '発注書を作成',
+    viewTitle: '発注書の詳細',
+    item: '品目',
+    orderId: '注文ID',
+    shortage: '不足数',
+    units: '個',
+    supplierName: '仕入先名',
+    quantity: '数量',
+    unitCost: '単価 (USD)',
+    expectedDelivery: '納品予定日',
+    notes: '備考 (任意)',
+    notesLabel: '備考',
+    total: '合計金額',
+    submit: '発注書を作成',
+    saving: '保存中...',
+    status: 'ステータス',
+    createdDate: '作成日',
+    poNumber: '発注書番号',
+    noNotes: 'なし',
+    createError: '発注書の作成に失敗しました',
+    loadError: '発注書の読み込みに失敗しました'
+  },
+
   // Common
   common: {
     loading: '読み込み中...',
