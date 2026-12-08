@@ -51,6 +51,9 @@
                 <td class="col-items">
                   <details class="items-details">
                     <summary class="items-summary">
+                      <svg class="expand-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                        <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
                       {{ t('orders.itemsCount', { count: order.items.length }) }}
                     </summary>
                     <div class="items-dropdown">
@@ -103,7 +106,16 @@
               <td>{{ formatDate(order.created_date) }}</td>
               <td>
                 <button type="button" class="expand-btn" :aria-expanded="isExpanded(order.id)" @click="toggleExpanded(order.id)">
-                  {{ isExpanded(order.id) ? '▼' : '▶' }} {{ t('orders.itemsCount', { count: order.items.length }) }}
+                  <svg
+                    :class="['expand-icon', { expanded: isExpanded(order.id) }]"
+                    viewBox="0 0 16 16"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                  >
+                    <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  {{ t('orders.itemsCount', { count: order.items.length }) }}
                 </button>
               </td>
               <td><strong>{{ formatCurrency(order.total_cost, currentCurrency) }}</strong></td>
@@ -317,22 +329,17 @@ export default {
   font-weight: 500;
   list-style: none;
   user-select: none;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
 }
 
 .items-summary::-webkit-details-marker {
   display: none;
 }
 
-.items-summary::before {
-  content: '▶';
-  display: inline-block;
-  margin-right: 0.375rem;
-  font-size: 0.75rem;
-  transition: transform 0.2s;
-}
-
-.items-details[open] .items-summary::before {
+/* <details> manages its own open state, so rotate via [open] rather than a class */
+.items-details[open] .expand-icon {
   transform: rotate(90deg);
 }
 
@@ -399,6 +406,18 @@ export default {
   color: #3b82f6;
   font: inherit;
   font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.expand-icon {
+  flex-shrink: 0;
+  transition: transform 0.2s;
+}
+
+.expand-icon.expanded {
+  transform: rotate(90deg);
 }
 
 .expand-btn:hover {
