@@ -6,6 +6,7 @@ export default {
     orders: '注文',
     finance: '財務',
     demandForecast: '需要予測',
+    restocking: '補充発注',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
   },
@@ -126,6 +127,48 @@ export default {
       status: 'ステータス',
       expectedDelivery: '予定配達日',
       actualDelivery: '実際の配達日'
+    }
+  },
+
+  // Restocking
+  restocking: {
+    title: '補充発注',
+    description: '予算を選択すると、需要動向に基づく推奨補充数量が表示されます',
+    budget: '補充予算',
+    budgetHint: 'スライダーで補充に使える金額を設定します',
+    totalCost: '合計コスト',
+    remainingBudget: '残予算',
+    itemCount: '品目数',
+    leadTime: '納品リードタイム',
+    days: '{count}日',
+    utilization: '予算使用率: {percent}%',
+    recommendations: '推奨購入品目',
+    updating: '推奨内容を更新中...',
+    empty: 'この予算では購入できる品目がありません。予算を増やしてください。',
+    placeOrder: '発注する',
+    placing: '発注中...',
+    orderPlaced: '注文 {number} を受け付けました',
+    orderSummary: '合計 {total}、納品予定日 {date}',
+    viewOrders: '注文タブで確認',
+    dismiss: '閉じる',
+    loadError: '推奨内容の読み込みに失敗しました: {message}',
+    orderError: '発注に失敗しました: {message}',
+    table: {
+      sku: 'SKU',
+      itemName: '品名',
+      trend: '傾向',
+      quantity: '数量',
+      unitCost: '単価',
+      lineTotal: '小計',
+      leadTime: 'リードタイム'
+    },
+    submittedOrders: '発注済み注文',
+    noSubmittedOrders: '発注済みの補充注文はまだありません。',
+    submittedError: '発注済み注文の読み込みに失敗しました: {message}',
+    submittedDate: '発注日',
+    leadTimeDays: 'リードタイム(日)',
+    status: {
+      submitted: '発注済み'
     }
   },
 

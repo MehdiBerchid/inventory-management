@@ -51,6 +51,9 @@
                 <td class="col-items">
                   <details class="items-details">
                     <summary class="items-summary">
+                      <svg class="expand-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                        <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
                       {{ t('orders.itemsCount', { count: order.items.length }) }}
                     </summary>
                     <div class="items-dropdown">
@@ -75,6 +78,81 @@
         </div>
       </div>
     </div>
+
+    <!-- Independent of the main orders list so a failure in either doesn't break the other -->
+    <div class="card submitted-orders">
+      <div class="card-header">
+        <h3 class="card-title">{{ t('restocking.submittedOrders') }} ({{ restockingOrders.length }})</h3>
+      </div>
+      <div v-if="restockingLoading" class="loading">{{ t('common.loading') }}</div>
+      <div v-else-if="restockingError" class="error">{{ restockingError }}</div>
+      <div v-else-if="restockingOrders.length === 0" class="empty-state">{{ t('restocking.noSubmittedOrders') }}</div>
+      <div v-else class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ t('orders.table.orderNumber') }}</th>
+              <th>{{ t('restocking.submittedDate') }}</th>
+              <th>{{ t('orders.table.items') }}</th>
+              <th>{{ t('orders.table.totalValue') }}</th>
+              <th>{{ t('restocking.leadTimeDays') }}</th>
+              <th>{{ t('orders.table.expectedDelivery') }}</th>
+              <th>{{ t('orders.table.status') }}</th>
+            </tr>
+          </thead>
+          <tbody v-for="order in restockingOrders" :key="order.id">
+            <tr>
+              <td><strong>{{ order.order_number }}</strong></td>
+              <td>{{ formatDate(order.created_date) }}</td>
+              <td>
+                <button type="button" class="expand-btn" :aria-expanded="isExpanded(order.id)" @click="toggleExpanded(order.id)">
+                  <svg
+                    :class="['expand-icon', { expanded: isExpanded(order.id) }]"
+                    viewBox="0 0 16 16"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                  >
+                    <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  {{ t('orders.itemsCount', { count: order.items.length }) }}
+                </button>
+              </td>
+              <td><strong>{{ formatCurrency(order.total_cost, currentCurrency) }}</strong></td>
+              <td>{{ t('restocking.days', { count: order.lead_time_days }) }}</td>
+              <td>{{ formatDate(order.expected_delivery) }}</td>
+              <td><span class="badge info">{{ t('restocking.status.submitted') }}</span></td>
+            </tr>
+            <tr v-if="isExpanded(order.id)" class="line-items-row">
+              <td colspan="7">
+                <table class="line-items">
+                  <thead>
+                    <tr>
+                      <th>{{ t('restocking.table.sku') }}</th>
+                      <th>{{ t('restocking.table.itemName') }}</th>
+                      <th>{{ t('restocking.table.quantity') }}</th>
+                      <th>{{ t('restocking.table.unitCost') }}</th>
+                      <th>{{ t('restocking.table.lineTotal') }}</th>
+                      <th>{{ t('restocking.table.leadTime') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="item in order.items" :key="item.item_sku">
+                      <td>{{ item.item_sku }}</td>
+                      <td>{{ item.item_name }}</td>
+                      <td>{{ item.quantity.toLocaleString() }}</td>
+                      <td>{{ formatCurrency(item.unit_cost, currentCurrency) }}</td>
+                      <td>{{ formatCurrency(item.line_total, currentCurrency) }}</td>
+                      <td>{{ t('restocking.days', { count: item.lead_time_days }) }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -83,11 +161,12 @@ import { ref, onMounted, watch, computed } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
+import { formatCurrency } from '../utils/currency'
 
 export default {
   name: 'Orders',
   setup() {
-    const { t, currentCurrency, translateProductName, translateCustomerName } = useI18n()
+    const { t, currentCurrency, currentLocale, translateProductName, translateCustomerName } = useI18n()
 
     const currencySymbol = computed(() => {
       return currentCurrency.value === 'JPY' ? '¥' : '$'
@@ -153,7 +232,36 @@ export default {
       })
     }
 
-    onMounted(loadOrders)
+    // Restocking orders load separately so their failure can't break the main table
+    const restockingOrders = ref([])
+    const restockingLoading = ref(true)
+    const restockingError = ref(null)
+    const expandedIds = ref(new Set())
+
+    const loadRestockingOrders = async () => {
+      try {
+        restockingOrders.value = await api.getRestockingOrders()
+      } catch (err) {
+        restockingError.value = t('restocking.submittedError', { message: err.message })
+        console.error('Restocking orders load error:', err)
+      } finally {
+        restockingLoading.value = false
+      }
+    }
+
+    const isExpanded = (id) => expandedIds.value.has(id)
+    const toggleExpanded = (id) => {
+      // Replace the Set so the ref change is detected
+      const next = new Set(expandedIds.value)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      expandedIds.value = next
+    }
+
+    onMounted(() => {
+      loadOrders()
+      loadRestockingOrders()
+    })
 
     return {
       t,
@@ -165,7 +273,14 @@ export default {
       formatDate,
       currencySymbol,
       translateProductName,
-      translateCustomerName
+      translateCustomerName,
+      currentCurrency,
+      formatCurrency,
+      restockingOrders,
+      restockingLoading,
+      restockingError,
+      isExpanded,
+      toggleExpanded
     }
   }
 }
@@ -214,22 +329,17 @@ export default {
   font-weight: 500;
   list-style: none;
   user-select: none;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
 }
 
 .items-summary::-webkit-details-marker {
   display: none;
 }
 
-.items-summary::before {
-  content: '▶';
-  display: inline-block;
-  margin-right: 0.375rem;
-  font-size: 0.75rem;
-  transition: transform 0.2s;
-}
-
-.items-details[open] .items-summary::before {
+/* <details> manages its own open state, so rotate via [open] rather than a class */
+.items-details[open] .expand-icon {
   transform: rotate(90deg);
 }
 
@@ -275,5 +385,51 @@ export default {
 .item-meta {
   font-size: 0.813rem;
   color: #64748b;
+}
+
+/* Restocking orders */
+.submitted-orders {
+  margin-top: 1.25rem;
+}
+
+.empty-state {
+  padding: 2rem;
+  text-align: center;
+  color: #64748b;
+}
+
+.expand-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: #3b82f6;
+  font: inherit;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.expand-icon {
+  flex-shrink: 0;
+  transition: transform 0.2s;
+}
+
+.expand-icon.expanded {
+  transform: rotate(90deg);
+}
+
+.expand-btn:hover {
+  color: #2563eb;
+  text-decoration: underline;
+}
+
+.line-items-row > td {
+  background: #f8fafc;
+}
+
+.line-items {
+  width: 100%;
 }
 </style>
