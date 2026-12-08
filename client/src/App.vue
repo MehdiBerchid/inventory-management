@@ -269,6 +269,46 @@ body {
   background: #2563eb;
 }
 
+/* Header must fit down to ~1024px: tighten spacing first, then drop the
+   subtitle, then the profile name (avatar stays). Wide layout is untouched. */
+@media (max-width: 1360px) {
+  .nav-container {
+    padding: 0 1rem;
+  }
+
+  .nav-container > .nav-tabs {
+    margin-right: 0.5rem;
+  }
+
+  .nav-container > .language-switcher {
+    margin-right: 0.5rem;
+  }
+
+  .nav-tabs {
+    gap: 0;
+  }
+
+  .nav-tabs a {
+    padding: 0.5rem 0.625rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+
+  .subtitle {
+    display: none;
+  }
+}
+
+@media (max-width: 1280px) {
+  .nav-container .profile-button .profile-name {
+    display: none;
+  }
+
+  .nav-container .profile-button {
+    padding: 0.5rem;
+  }
+}
+
 .main-content {
   flex: 1;
   max-width: 1600px;
